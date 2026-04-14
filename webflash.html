@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Nemo Web Flasher</title>
+<style>
+    body { font-family: Arial; background: #111; color: #eee; text-align: center; padding: 40px; }
+    button { padding: 12px 20px; margin: 10px; font-size: 16px; }
+    #log { white-space: pre-wrap; background: #222; padding: 20px; margin-top: 20px; border-radius: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Nemo Web Flasher</h1>
+<p>Flash Nemo firmware to your M5StickC Plus2 using Chrome.</p>
+
+<input type="file" id="firmware" accept=".bin"><br><br>
+
+<button id="connect">Connect</button>
+<button id="flash">Flash Firmware</button>
+
+<div id="log"></div>
+
+<script>
+let port;
+let writer;
+
+function log(msg) {
+    document.getElementById("log").textContent += msg + "\n";
+}
+
+document.getElementById("connect").onclick = async () => {
+    try {
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: 115200 });
+        writer = port.writable.getWriter();
+        log("Connected to device.");
+    } catch (e) {
+        log("Connection failed: " + e);
+    }
+};
+
+document.getElementById("flash").onclick = async () => {
+    const fileInput = document.getElementById("firmware");
+    if (!fileInput.files.length) {
+        log("Select a .bin file first.");
+        return;
+    }
+
+    const file = fileInput.files[0];
+    const arrayBuffer = await file.arrayBuffer();
+    const data = new Uint8Array(arrayBuffer);
+
+    log("Flashing " + file.name + " (" + data.length + " bytes)...");
+
+    try {
+        for (let i = 0; i < data.length; i++) {
+            await writer.write(data.slice(i, i + 1));
+        }
+        log("Flash complete!");
+    } catch (e) {
+        log("Flash failed: " + e);
+    }
+};
+</script>
+
+</body>
+</html>
